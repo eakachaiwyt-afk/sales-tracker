@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sales Tracker">
+<meta name="theme-color" content="#1a56db">
+<title>Sales Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- iOS PWA Icons (inline SVG as data URI) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a56db'/%3E%3Ctext x='90' y='125' font-size='100' text-anchor='middle' fill='white' font-family='Arial'%3ES%3C/text%3E%3C/svg%3E">
+
+<style>
+  :root {
+    --primary: #1a56db; --primary-light: #e8f0fe; --primary-mid: #3b7dd8;
+    --accent: #0ea5e9; --success: #10b981; --success-light: #d1fae5;
+    --danger: #ef4444; --danger-light: #fee2e2; --warning: #f59e0b;
+    --warning-light: #fef3c7; --gray-50: #f9fafb; --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb; --gray-300: #d1d5db; --gray-400: #9ca3af;
+    --gray-500: #6b7280; --gray-600: #4b5563; --gray-700: #374151;
+    --gray-800: #1f2937; --white: #ffffff;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.07),0 2px 4px -1px rgba(0,0,0,0.04);
+    --radius: 12px; --radius-sm: 8px; --radius-lg: 16px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Sarabun',sans-serif; background: linear-gradient(135deg,#f0f4ff 0%,#fafbff 50%,#f5f8ff 100%); min-height: 100vh; color: var(--gray-800); font-size: 14px; padding-bottom: calc(80px + var(--safe-bottom)); padding-top: var(--safe-top); }
+
+  /* ===== HEADER ===== */
+  .app-header { background: var(--white); border-bottom: 1px solid var(--gray-100); padding: 0 16px; display: flex; align-items: center; gap: 12px; height: 56px; position: sticky; top: 0; z-index: 200; box-shadow: 0 2px 8px rgba(26,86,219,0.06); }
+  .app-logo { width: 34px; height: 34px; background: linear-gradient(135deg,var(--primary),var(--accent)); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 17px; font-weight: 700; font-family: 'Prompt',sans-serif; flex-shrink: 0; }
+  .app-title { font-family: 'Prompt',sans-serif; font-size: 16px; font-weight: 600; color: var(--gray-800); }
+  .app-subtitle { font-size: 11px; color: var(--gray-400); margin-top: 1px; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  /* ===== BOTTOM NAV (iOS style) ===== */
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.95); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--gray-100); display: flex; align-items: stretch; z-index: 300; padding-bottom: var(--safe-bottom); box-shadow: 0 -4px 20px rgba(0,0,0,0.06); }
+  .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; gap: 3px; cursor: pointer; border: none; background: transparent; color: var(--gray-400); font-family: 'Sarabun',sans-serif; font-size: 10px; font-weight: 500; transition: color 0.15s; min-height: 56px; }
+  .nav-item.active { color: var(--primary); }
+  .nav-icon { font-size: 22px; line-height: 1; display: block; }
+  .nav-label { font-size: 10px; font-weight: 600; }
+
+  /* ===== CONTAINER ===== */
+  .container { max-width: 100%; padding: 16px 16px 20px; }
+
+  /* ===== PANELS ===== */
+  .panel { background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; border: 1px solid rgba(226,232,240,0.8); margin-bottom: 16px; }
+  .panel-header { padding: 14px 16px; border-bottom: 1px solid var(--gray-100); display: flex; align-items: center; justify-content: space-between; background: linear-gradient(to right,var(--white),var(--gray-50)); }
+  .panel-title { font-family: 'Prompt',sans-serif; font-size: 14px; font-weight: 600; color: var(--gray-800); display: flex; align-items: center; gap: 8px; }
+  .panel-title .icon { width: 28px; height: 28px; background: var(--primary-light); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .panel-body { padding: 16px; }
+
+  /* ===== FORM ===== */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .form-grid-full { grid-column: 1 / -1; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-control { height: 44px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm); padding: 0 12px; font-family: 'Sarabun',sans-serif; font-size: 15px; color: var(--gray-800); background: var(--white); outline: none; -webkit-appearance: none; appearance: none; }
+  .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,86,219,0.08); }
+  select.form-control { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239ca3af' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+
+  /* ===== CALENDAR ===== */
+  .cal-box { background: var(--white); border: 1.5px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: linear-gradient(135deg,var(--primary),var(--primary-mid)); color: white; }
+  .cal-nav-title { font-family: 'Prompt',sans-serif; font-weight: 600; font-size: 14px; }
+  .cal-nav-btn { background: rgba(255,255,255,0.2); border: none; color: white; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; line-height: 1; }
+  .cal-nav-btn:active { background: rgba(255,255,255,0.4); }
+  .cal-weekdays { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; padding: 8px 6px 2px; }
+  .cal-weekday { font-size: 11px; font-weight: 700; color: var(--gray-400); padding: 2px 0; }
+  .cal-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 2px; padding: 4px 6px 10px; }
+  .cal-day { height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; border: 1.5px solid transparent; user-select: none; -webkit-user-select: none; }
+  .cal-day:active:not(.cal-empty) { transform: scale(0.9); }
+  .cal-day.cal-empty { cursor: default; pointer-events: none; }
+  .cal-day.cal-holiday { background: var(--danger) !important; color: white !important; border-color: #dc2626; font-weight: 700; }
+  .cal-day.cal-today:not(.cal-holiday) { border-color: var(--primary); }
+  .cal-legend { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; padding: 0 2px; }
+  .cal-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--gray-600); }
+  .cal-legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .holiday-summary { padding: 10px 12px; background: var(--danger-light); border-radius: var(--radius-sm); border: 1px solid #fecaca; margin-top: 12px; }
+  .holiday-summary-title { font-size: 12px; font-weight: 700; color: var(--danger); margin-bottom: 8px; }
+  .holiday-tags { display: flex; flex-wrap: wrap; gap: 6px; max-height: 140px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .holiday-tag { background: white; border: 1px solid #fecaca; color: #991b1b; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 12px; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .holiday-tag:active { background: var(--danger); color: white; border-color: var(--danger); }
+  .preview-box { margin-top: 12px; padding: 12px; background: var(--primary-light); border-radius: var(--radius-sm); border: 1px solid #bfdbfe; }
+  .preview-title { font-weight: 700; color: var(--primary); margin-bottom: 8px; font-size: 13px; }
+  .stat-row { display: flex; flex-direction: column; gap: 6px; }
+  .stat-pair { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .stat-pair .lbl { color: var(--gray-500); }
+  .stat-pair .val { font-weight: 700; color: var(--gray-800); font-family: 'Prompt',sans-serif; }
+
+  /* ===== SUMMARY CARDS ===== */
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .summary-card { background: var(--white); border-radius: var(--radius); padding: 12px 14px; border: 1px solid var(--gray-100); box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
+  .summary-card::before { content:''; position: absolute; top:0; left:0; right:0; height:3px; border-radius:2px 2px 0 0; }
+  .summary-card.blue::before { background: linear-gradient(90deg,var(--primary),var(--accent)); }
+  .summary-card.green::before { background: linear-gradient(90deg,var(--success),#34d399); }
+  .summary-card.orange::before { background: linear-gradient(90deg,var(--warning),#fb923c); }
+  .summary-card.red::before { background: linear-gradient(90deg,var(--danger),#f87171); }
+  .summary-card.purple::before { background: linear-gradient(90deg,#8b5cf6,#a78bfa); }
+  .summary-label { font-size: 10px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .summary-value { font-family: 'Prompt',sans-serif; font-size: 18px; font-weight: 700; color: var(--gray-800); line-height: 1.2; }
+  .summary-sub { font-size: 10px; color: var(--gray-400); margin-top: 2px; }
+
+  /* ===== BUTTONS ===== */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: var(--radius-sm); font-family: 'Sarabun',sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; -webkit-appearance: none; }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg,var(--primary),var(--primary-mid)); color: var(--white); box-shadow: 0 2px 6px rgba(26,86,219,0.3); }
+  .btn-success { background: linear-gradient(135deg,var(--success),#34d399); color: var(--white); box-shadow: 0 2px 6px rgba(16,185,129,0.3); }
+  .btn-outline { background: var(--white); color: var(--gray-600); border: 1.5px solid var(--gray-200); }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn-sm-danger { background: var(--white); color: var(--danger); border: 1.5px solid var(--danger-light); padding: 7px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radius-sm); cursor: pointer; font-family: 'Sarabun',sans-serif; font-weight: 600; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ===== MOBILE TABLE (card style) ===== */
+  .day-cards { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+  .day-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 12px 14px; }
+  .day-card.holiday-card { background: #fffbeb; border-color: #fde68a; }
+  .day-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .day-card-date { font-family: 'Prompt',sans-serif; font-weight: 700; font-size: 15px; color: var(--gray-800); }
+  .day-card-day { font-size: 12px; color: var(--gray-500); margin-top: 1px; }
+  .day-card-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .day-card-field { }
+  .day-card-label { font-size: 10px; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; }
+  .day-card-value { font-size: 14px; font-weight: 600; color: var(--gray-800); font-family: 'Prompt',sans-serif; }
+  .day-card-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .progress-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 120px; }
+  .progress-bar-bg { flex:1; height:5px; background:var(--gray-100); border-radius:4px; overflow:hidden; }
+  .progress-bar-fill { height:100%; border-radius:4px; transition:width 0.3s ease; }
+  .progress-pct { font-size:12px; font-weight:600; min-width:36px; text-align:right; }
+  
+  /* Sales input button */
+  .sales-btn { background: var(--primary-light); color: var(--primary); border: 1.5px solid #bfdbfe; border-radius: var(--radius-sm); padding: 8px 14px; font-family: 'Sarabun',sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; -webkit-appearance: none; }
+  .sales-btn.has-value { background: var(--success-light); color: #065f46; border-color: #6ee7b7; }
+  .sales-btn:active { opacity: 0.8; }
+
+  /* ===== BOTTOM SHEET (iOS Modal) ===== */
+  .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 400; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .sheet-overlay.open { opacity: 1; pointer-events: auto; }
+  .bottom-sheet { position: fixed; bottom: 0; left: 0; right: 0; background: var(--white); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + var(--safe-bottom)); z-index: 401; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.32,0.72,0,1); box-shadow: 0 -8px 40px rgba(0,0,0,0.15); }
+  .bottom-sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--gray-300); border-radius: 2px; margin: 0 auto 20px; }
+  .sheet-title { font-family: 'Prompt',sans-serif; font-size: 16px; font-weight: 600; color: var(--gray-800); margin-bottom: 16px; }
+  .sheet-input { width: 100%; height: 52px; border: 2px solid var(--primary); border-radius: 10px; padding: 0 16px; font-family: 'Sarabun',sans-serif; font-size: 18px; font-weight: 600; color: var(--gray-800); background: var(--primary-light); outline: none; text-align: right; -webkit-appearance: none; }
+  .sheet-btn-row { display: flex; gap: 10px; margin-top: 14px; }
+  .sheet-btn { flex: 1; height: 50px; border-radius: var(--radius-sm); font-family: 'Sarabun',sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; border: none; -webkit-appearance: none; }
+  .sheet-btn-cancel { background: var(--gray-100); color: var(--gray-600); }
+  .sheet-btn-save { background: linear-gradient(135deg,var(--primary),var(--primary-mid)); color: white; box-shadow: 0 3px 10px rgba(26,86,219,0.3); }
+  .sheet-btn-delete { background: var(--danger-light); color: var(--danger); }
+
+  /* ===== BADGES ===== */
+  .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-holiday { background: var(--warning-light); color: #92400e; }
+  .badge-over { background: var(--success-light); color: #065f46; }
+  .badge-under { background: var(--danger-light); color: #991b1b; }
+  .badge-none { background: var(--gray-100); color: var(--gray-500); }
+
+  /* ===== FILTER BAR ===== */
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 14px; background: var(--gray-50); border-bottom: 1px solid var(--gray-100); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .filter-bar .form-control { height: 36px; font-size: 13px; min-width: 140px; }
+  .search-wrap { position: relative; flex: 1; min-width: 140px; }
+  .search-wrap input { padding-left: 32px; width: 100%; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gray-400); font-size: 13px; pointer-events: none; }
+
+  /* ===== MISC ===== */
+  .alert { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; line-height: 1.5; }
+  .alert-info { background: var(--primary-light); color: #1e40af; border: 1px solid #bfdbfe; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--gray-400); }
+  .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+  .section-gap { height: 16px; }
+  .month-tag { display: inline-flex; align-items: center; background: var(--primary-light); color: var(--primary); padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .hidden { display: none !important; }
+  .difftarget-hi { color: #b45309; font-weight: 700; font-size: 13px; }
+  .difftarget-eq { color: var(--gray-400); font-size: 13px; }
+
+  /* ===== SETUP LIST TABLE ===== */
+  .setup-list-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+  .setup-item { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .setup-item-left { flex: 1; }
+  .setup-item-title { font-weight: 700; color: var(--primary); font-size: 14px; font-family: 'Prompt',sans-serif; }
+  .setup-item-detail { font-size: 12px; color: var(--gray-500); margin-top: 3px; }
+
+  /* ===== REPORT TABLE (mobile scroll) ===== */
+  .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 580px; }
+  thead th { background: var(--gray-50); padding: 8px 10px; text-align: left; font-size: 10px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--gray-200); white-space: nowrap; }
+  thead th.th-difftarget { background: #fef9c3; color: #854d0e; }
+  tbody tr { border-bottom: 1px solid var(--gray-100); }
+  tbody tr.holiday-row { background: #fef9f0; }
+  tbody td { padding: 8px 10px; color: var(--gray-700); white-space: nowrap; }
+  tbody td.td-difftarget { background: rgba(254,249,195,0.45); }
+  tfoot tr { border-top: 2px solid var(--gray-200); }
+  tfoot td { padding: 9px 10px; font-weight: 700; color: var(--gray-800); background: var(--gray-50); font-family: 'Prompt',sans-serif; font-size: 12px; }
+
+  /* ===== INSTALL BANNER ===== */
+  .install-banner { background: linear-gradient(135deg,var(--primary),var(--primary-mid)); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .install-banner-text { flex: 1; }
+  .install-banner-title { font-weight: 700; font-size: 13px; }
+  .install-banner-sub { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+  .install-banner-btn { background: white; color: var(--primary); border: none; padding: 8px 14px; border-radius: var(--radius-sm); font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .install-banner-close { background: rgba(255,255,255,0.2); border: none; color: white; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+
+<!-- iOS Install Banner -->
+<div id="installBanner" class="install-banner hidden">
+  <div class="install-banner-text">
+    <div class="install-banner-title">📱 เพิ่มลงหน้าจอหลัก</div>
+    <div class="install-banner-sub">แตะ <strong>แชร์</strong> → <strong>เพิ่มลงหน้าจอหลัก</strong> เพื่อใช้งานเหมือนแอป</div>
+  </div>
+  <button class="install-banner-close" onclick="document.getElementById('installBanner').classList.add('hidden')">✕</button>
+</div>
+
+<header class="app-header">
+  <div class="app-logo">S</div>
+  <div>
+    <div class="app-title">Sales Tracker</div>
+    <div class="app-subtitle">บันทึกและติดตามยอดขาย</div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-success" onclick="exportExcel()" style="padding:8px 12px;font-size:13px;">📊 Excel</button>
+  </div>
+</header>
+
+<!-- Main Content -->
+<div class="container">
+  <!-- ======= SETUP ======= -->
+  <div id="tab-setup">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">🎯</div> ตั้งค่าเป้ายอดขายรายเดือน</div>
+      </div>
+      <div class="panel-body">
+        <div class="alert alert-info">💡 เลือกเดือน ตั้งเป้า จากนั้น<strong>แตะวันในปฏิทิน</strong>เพื่อกำหนดวันหยุด</div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">📅 เดือน</label>
+            <select class="form-control" id="setupMonth" onchange="onSetupMonthChange()">
+              <option value="">-- เลือก --</option>
+              <option value="1">มกราคม</option><option value="2">กุมภาพันธ์</option>
+              <option value="3">มีนาคม</option><option value="4">เมษายน</option>
+              <option value="5">พฤษภาคม</option><option value="6">มิถุนายน</option>
+              <option value="7">กรกฎาคม</option><option value="8">สิงหาคม</option>
+              <option value="9">กันยายน</option><option value="10">ตุลาคม</option>
+              <option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">📆 ปี</label>
+            <select class="form-control" id="setupYear" onchange="onSetupMonthChange()">
+              <option value="2024">2024</option><option value="2025">2025</option>
+              <option value="2026" selected>2026</option><option value="2027">2027</option>
+            </select>
+          </div>
+          <div class="form-group form-grid-full">
+            <label class="form-label">💰 เป้ายอดขาย (บาท)</label>
+            <input type="number" class="form-control" id="setupTarget" placeholder="เช่น 500000" min="0" step="1000" inputmode="numeric" oninput="livePreview()">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" style="margin-bottom:8px;">🗓️ ปฏิทินวันหยุด — แตะเลือก/ยกเลิกวันหยุด</label>
+          <div class="cal-box">
+            <div class="cal-nav">
+              <button class="cal-nav-btn" onclick="calPrev()">&#8249;</button>
+              <span class="cal-nav-title" id="calNavTitle">—</span>
+              <button class="cal-nav-btn" onclick="calNext()">&#8250;</button>
+            </div>
+            <div class="cal-weekdays">
+              <div class="cal-weekday" style="color:#ef4444">อา</div>
+              <div class="cal-weekday">จ</div><div class="cal-weekday">อ</div>
+              <div class="cal-weekday">พ</div><div class="cal-weekday">พฤ</div>
+              <div class="cal-weekday">ศ</div>
+              <div class="cal-weekday" style="color:#8b5cf6">ส</div>
+            </div>
+            <div class="cal-days" id="calDays"></div>
+          </div>
+          <div class="cal-legend">
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--danger)"></div> วันหยุด</div>
+            <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--white);border:1.5px solid var(--primary)"></div> วันนี้</div>
+          </div>
+          <div id="holidaySummaryBox" class="holiday-summary hidden">
+            <div class="holiday-summary-title">🚫 วันหยุดที่เลือก — <span id="holidayCount">0</span> วัน</div>
+            <div class="holiday-tags" id="holidayTags"></div>
+          </div>
+          <div id="noHolidayMsg" style="color:var(--gray-400);font-size:13px;padding-top:8px;">ยังไม่ได้เลือกวันหยุด — แตะวันในปฏิทินเพื่อเพิ่ม</div>
+          <div id="setupPreview" class="preview-box hidden">
+            <div class="preview-title">📋 ตัวอย่างการคำนวณ</div>
+            <div class="stat-row" id="previewStats"></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary btn-full" onclick="saveSetup()">💾 บันทึกการตั้งค่า</button>
+          <button class="btn btn-outline" onclick="clearHolidays()">🗑️ ล้างวันหยุด</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="icon">📋</div> รายการเดือนที่ตั้งค่าแล้ว</div></div>
+      <div id="setupList"><div class="empty-state"><div class="icon">📅</div><p>ยังไม่มีเดือนที่ตั้งค่า</p></div></div>
+    </div>
+  </div>
+
+  <!-- ======= ENTRY ======= -->
+  <div id="tab-entry" class="hidden">
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="panel-body" style="padding:12px 14px;">
+        <div class="form-group">
+          <label class="form-label">เลือกเดือนที่ต้องการบันทึก</label>
+          <select class="form-control" id="entryMonthSelect" onchange="loadEntryTable()"><option value="">-- เลือกเดือน --</option></select>
+        </div>
+      </div>
+    </div>
+    <div id="entrySummary" class="summary-grid hidden"></div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">📝</div><span id="entryPanelTitle">บันทึกยอดขายรายวัน</span></div>
+      </div>
+      <div id="entryTableWrap"><div class="empty-state"><div class="icon">📅</div><p>เลือกเดือนเพื่อบันทึกยอดขาย</p></div></div>
+    </div>
+  </div>
+
+  <!-- ======= REPORT ======= -->
+  <div id="tab-report" class="hidden">
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="filter-bar">
+        <div class="search-wrap"><span class="search-icon">🔍</span><input type="text" class="form-control" id="reportSearch" placeholder="ค้นหา..." oninput="filterReport()"></div>
+        <select class="form-control" id="reportMonthFilter" onchange="filterReport()"><option value="">ทุกเดือน</option></select>
+        <select class="form-control" id="reportDayFilter" onchange="filterReport()">
+          <option value="">ทุกวัน</option>
+          <option value="อาทิตย์">อาทิตย์</option><option value="จันทร์">จันทร์</option>
+          <option value="อังคาร">อังคาร</option><option value="พุธ">พุธ</option>
+          <option value="พฤหัส">พฤหัส</option><option value="ศุกร์">ศุกร์</option><option value="เสาร์">เสาร์</option>
+        </select>
+        <select class="form-control" id="reportStatusFilter" onchange="filterReport()">
+          <option value="">ทุกสถานะ</option><option value="over">เกินเป้า</option>
+          <option value="under">ต่ำกว่าเป้า</option><option value="holiday">วันหยุด</option><option value="nodata">ยังไม่บันทึก</option>
+        </select>
+        <button class="btn btn-outline" onclick="clearFilters()" style="font-size:12px;padding:8px 12px;">🔄 ล้าง</button>
+      </div>
+    </div>
+    <div id="reportSummaryCards" class="summary-grid"></div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="icon">📊</div>รายงานยอดขาย</div>
+        <div id="reportCount" style="font-size:11px;color:var(--gray-400);"></div>
+      </div>
+      <div class="table-wrapper">
+        <table id="reportTable">
+          <thead><tr>
+            <th>วันที่</th><th>วัน</th><th>เดือน-ปี</th>
+            <th>เป้าฐาน (฿)</th>
+            <th class="th-difftarget">เป้าส่วนต่าง (฿)</th>
+            <th>ยอดขาย (฿)</th><th>ส่วนต่าง (฿)</th><th>%</th><th>สถานะ</th>
+          </tr></thead>
+          <tbody id="reportBody"></tbody>
+          <tfoot id="reportFoot"></tfoot>
+        </table>
+      </div>
+      <div id="reportEmpty" class="empty-state hidden"><div class="icon">🔍</div><p>ไม่พบข้อมูลที่ตรงกับเงื่อนไข</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-setup" onclick="switchTab('setup',this)">
+    <span class="nav-icon">⚙️</span>
+    <span class="nav-label">ตั้งค่าเป้า</span>
+  </button>
+  <button class="nav-item" id="nav-entry" onclick="switchTab('entry',this)">
+    <span class="nav-icon">📝</span>
+    <span class="nav-label">บันทึกยอด</span>
+  </button>
+  <button class="nav-item" id="nav-report" onclick="switchTab('report',this)">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">รายงาน</span>
+  </button>
+</nav>
+
+<!-- Bottom Sheet for sales entry -->
+<div class="sheet-overlay" id="sheetOverlay" onclick="closeSheet()"></div>
+<div class="bottom-sheet" id="bottomSheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="sheetTitle">บันทึกยอดขาย</div>
+  <input type="number" class="sheet-input" id="sheetInput" placeholder="0" min="0" inputmode="decimal">
+  <div style="font-size:12px;color:var(--gray-400);margin-top:6px;" id="sheetHint"></div>
+  <div class="sheet-btn-row">
+    <button class="sheet-btn sheet-btn-cancel" onclick="closeSheet()">ยกเลิก</button>
+    <button class="sheet-btn sheet-btn-delete" id="sheetDeleteBtn" onclick="deleteEntry()">ลบข้อมูล</button>
+    <button class="sheet-btn sheet-btn-save" onclick="commitSheetEdit()">บันทึก ✓</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// CONSTANTS & DATA
+// ============================================================
+const MONTHS_TH = ['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+  'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const DAYS_TH = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัส','ศุกร์','เสาร์'];
+
+let appData = { months: {} };
+function loadData() { try { const s=localStorage.getItem('salesTrackerV3'); if(s) appData=JSON.parse(s); } catch(e){} }
+function saveData() { try { localStorage.setItem('salesTrackerV3',JSON.stringify(appData)); } catch(e){ alert('ไม่สามารถบันทึกข้อมูลได้: '+e.message); } }
+function getKey(y,m) { return `${y}-${String(m).padStart(2,'0')}`; }
+loadData();
+
+// ============================================================
+// TABS (bottom nav)
+// ============================================================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['setup','entry','report'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==tab));
+  if(tab==='entry') refreshEntryDropdown();
+  if(tab==='report') refreshReport();
+  if(tab==='setup') renderSetupList();
+}
+
+// ============================================================
+// iOS Install Banner
+// ============================================================
+function checkIOS() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  if(isIOS && !isStandalone && !localStorage.getItem('installBannerDismissed')) {
+    document.getElementById('installBanner').classList.remove('hidden');
+  }
+}
+document.getElementById('installBanner').querySelector('.install-banner-close').addEventListener('click', () => {
+  localStorage.setItem('installBannerDismissed','1');
+});
+checkIOS();
+
+// ============================================================
+// CALENDAR HOLIDAY PICKER
+// ============================================================
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth()+1;
+let selectedHols = new Set();
+
+function onSetupMonthChange() {
+  const m=parseInt(document.getElementById('setupMonth').value);
+  const y=parseInt(document.getElementById('setupYear').value);
+  if(m&&y){ calYear=y; calMonth=m; }
+  renderCalendar(); livePreview();
+}
+
+function calPrev() { calMonth--; if(calMonth<1){calMonth=12;calYear--;} renderCalendar(); }
+function calNext() { calMonth++; if(calMonth>12){calMonth=1;calYear++;} renderCalendar(); }
+
+function renderCalendar() {
+  document.getElementById('calNavTitle').textContent = `${MONTHS_TH[calMonth]} ${calYear}`;
+  const grid = document.getElementById('calDays');
+  const firstDow = new Date(calYear,calMonth-1,1).getDay();
+  const total = new Date(calYear,calMonth,0).getDate();
+  const td = new Date();
+  const todayStr = `${td.getFullYear()}-${String(td.getMonth()+1).padStart(2,'0')}-${String(td.getDate()).padStart(2,'0')}`;
+  let html = '';
+  for(let i=0;i<firstDow;i++) html += `<div class="cal-day cal-empty"></div>`;
+  for(let d=1;d<=total;d++){
+    const ds = `${calYear}-${String(calMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isHol = selectedHols.has(ds);
+    const isToday = ds===todayStr;
+    const dow = new Date(calYear,calMonth-1,d).getDay();
+    const c = isHol ? '' : (dow===0 ? 'style="color:#ef4444"' : dow===6 ? 'style="color:#8b5cf6"' : '');
+    html += `<div class="cal-day ${isHol?'cal-holiday':''} ${isToday&&!isHol?'cal-today':''}" onclick="toggleHol('${ds}')"><span ${c}>${d}</span></div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function toggleHol(ds) {
+  selectedHols.has(ds) ? selectedHols.delete(ds) : selectedHols.add(ds);
+  renderCalendar(); updateHolSummary(); livePreview();
+}
+
+function updateHolSummary() {
+  const box = document.getElementById('holidaySummaryBox');
+  const noMsg = document.getElementById('noHolidayMsg');
+  const tags = document.getElementById('holidayTags');
+  const cnt = document.getElementById('holidayCount');
+  const sorted = [...selectedHols].sort();
+  if(!sorted.length){ box.classList.add('hidden'); noMsg.classList.remove('hidden'); return; }
+  box.classList.remove('hidden'); noMsg.classList.add('hidden');
+  cnt.textContent = sorted.length;
+  tags.innerHTML = sorted.map(ds=>{
+    const [y,m,d]=ds.split('-').map(Number);
+    const dow=new Date(y,m-1,d).getDay();
+    return `<span class="holiday-tag" onclick="toggleHol('${ds}')">🚫 ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')} ${DAYS_TH[dow]} ✕</span>`;
+  }).join('');
+}
+
+function clearHolidays() {
+  if(!selectedHols.size) return;
+  if(!confirm('ล้างวันหยุดทั้งหมดที่เลือกไว้?')) return;
+  selectedHols.clear(); renderCalendar(); updateHolSummary();
+  document.getElementById('setupPreview').classList.add('hidden');
+}
+
+// ============================================================
+// SETUP LOGIC
+// ============================================================
+function getDaysInMonth(y,m) { return new Date(y,m,0).getDate(); }
+
+function getHolSetForMonth(y,m,holArr) {
+  const pfx=`${y}-${String(m).padStart(2,'0')}-`;
+  return new Set(holArr.filter(d=>d.startsWith(pfx)).map(d=>parseInt(d.split('-')[2])));
+}
+
+function livePreview() {
+  const m=parseInt(document.getElementById('setupMonth').value);
+  const y=parseInt(document.getElementById('setupYear').value);
+  const t=parseFloat(document.getElementById('setupTarget').value);
+  const prev=document.getElementById('setupPreview');
+  if(!m||!y||!t||t<=0){ prev.classList.add('hidden'); return; }
+  const holSet=getHolSetForMonth(y,m,[...selectedHols]);
+  const total=getDaysInMonth(y,m);
+  const workdays=total-holSet.size;
+  const dailyT=workdays>0?t/workdays:0;
+  prev.classList.remove('hidden');
+  document.getElementById('previewStats').innerHTML=`
+    <div class="stat-pair"><span class="lbl">วันทั้งหมด</span><span class="val">${total} วัน</span></div>
+    <div class="stat-pair"><span class="lbl">วันทำงาน</span><span class="val" style="color:var(--success)">${workdays} วัน</span></div>
+    <div class="stat-pair"><span class="lbl">วันหยุด</span><span class="val" style="color:var(--danger)">${holSet.size} วัน</span></div>
+    <div class="stat-pair"><span class="lbl">เป้ารายวัน (ฐาน)</span><span class="val" style="color:var(--primary)">${fmt(dailyT)} บาท</span></div>
+  `;
+}
+
+function saveSetup() {
+  const m=parseInt(document.getElementById('setupMonth').value);
+  const y=parseInt(document.getElementById('setupYear').value);
+  const t=parseFloat(document.getElementById('setupTarget').value);
+  if(!m||!y||isNaN(t)||t<=0){ alert('กรุณากรอกข้อมูลให้ครบและถูกต้อง'); return; }
+  const holArr=[...selectedHols].filter(d=>d.startsWith(`${y}-${String(m).padStart(2,'0')}-`));
+  const holSet=getHolSetForMonth(y,m,holArr);
+  const total=getDaysInMonth(y,m);
+  const workdays=total-holSet.size;
+  const dailyTarget=workdays>0?t/workdays:0;
+  const key=getKey(y,m);
+  const existing=appData.months[key]||{};
+  appData.months[key]={ month:m,year:y,target:t,holidayDates:holArr,workdays,dailyTarget,days:existing.days||{} };
+  saveData(); renderSetupList();
+  alert(`✅ บันทึก ${MONTHS_TH[m]} ${y} สำเร็จ!\nวันทำงาน ${workdays} วัน | เป้ารายวัน ${fmt(dailyTarget)} บาท`);
+}
+
+function renderSetupList() {
+  const keys=Object.keys(appData.months).sort().reverse();
+  const el=document.getElementById('setupList');
+  if(!keys.length){ el.innerHTML=`<div class="empty-state"><div class="icon">📅</div><p>ยังไม่มีเดือนที่ตั้งค่า</p></div>`; return; }
+  el.innerHTML=`<div class="setup-list-card">`+keys.map(k=>{
+    const d=appData.months[k];
+    return `<div class="setup-item">
+      <div class="setup-item-left">
+        <div class="setup-item-title">${MONTHS_TH[d.month]} ${d.year}</div>
+        <div class="setup-item-detail">เป้า: ${fmt(d.target)} บาท &nbsp;|&nbsp; ${d.workdays} วันทำงาน &nbsp;|&nbsp; เป้า/วัน: ${fmt(d.dailyTarget)} บาท</div>
+        <div class="setup-item-detail" style="color:var(--danger)">วันหยุด: ${(d.holidayDates||[]).length} วัน</div>
+      </div>
+      <button class="btn-sm-danger" onclick="deleteMonth('${k}')">🗑️ ลบ</button>
+    </div>`;
+  }).join('')+`</div>`;
+}
+
+function deleteMonth(key) {
+  if(!confirm('ต้องการลบการตั้งค่าเดือนนี้?')) return;
+  delete appData.months[key]; saveData(); renderSetupList();
+}
+
+// ============================================================
+// ROLLING DIFF TARGET
+// ============================================================
+function computeDailyRows(cfg) {
+  const total=getDaysInMonth(cfg.year,cfg.month);
+  const holSet=new Set((cfg.holidayDates||[]).map(d=>parseInt(d.split('-')[2])));
+  const days=(cfg.days||{});
+  const allWorkdays=[];
+  for(let d=1;d<=total;d++) if(!holSet.has(d)) allWorkdays.push(d);
+  let salesSoFar=0;
+  const rows=[];
+  for(let day=1;day<=total;day++){
+    const isHol=holSet.has(day);
+    const sales=days[String(day)]!==undefined?days[String(day)]:null;
+    const baseTarget=isHol?0:cfg.dailyTarget;
+    const remWD=allWorkdays.filter(d=>d>=day).length;
+    let diffTarget=null;
+    if(!isHol&&remWD>0){ const needed=cfg.target-salesSoFar; diffTarget=Math.max(0,needed)/remWD; }
+    rows.push({day,isHol,sales,baseTarget,diffTarget});
+    if(!isHol&&sales!==null) salesSoFar+=sales;
+  }
+  return rows;
+}
+
+// ============================================================
+// ENTRY (Card UI for mobile)
+// ============================================================
+function refreshEntryDropdown() {
+  const sel=document.getElementById('entryMonthSelect');
+  const cur=sel.value;
+  const keys=Object.keys(appData.months).sort().reverse();
+  sel.innerHTML=`<option value="">-- เลือกเดือน --</option>`+
+    keys.map(k=>{ const d=appData.months[k]; return `<option value="${k}" ${k===cur?'selected':''}>${MONTHS_TH[d.month]} ${d.year}</option>`; }).join('');
+  if(cur) loadEntryTable();
+}
+
+function loadEntryTable() {
+  const key=document.getElementById('entryMonthSelect').value;
+  const wrap=document.getElementById('entryTableWrap');
+  const sumEl=document.getElementById('entrySummary');
+  const titleEl=document.getElementById('entryPanelTitle');
+  if(!key||!appData.months[key]){
+    wrap.innerHTML=`<div class="empty-state"><div class="icon">📅</div><p>เลือกเดือนเพื่อบันทึกยอดขาย</p></div>`;
+    sumEl.classList.add('hidden'); return;
+  }
+  const cfg=appData.months[key];
+  titleEl.textContent=`บันทึกยอดขาย — ${MONTHS_TH[cfg.month]} ${cfg.year}`;
+  const dailyRows=computeDailyRows(cfg);
+
+  let totalSales=0,totalBaseTarget=0,daysEntered=0,daysOver=0;
+  dailyRows.forEach(r=>{ if(!r.isHol){ totalBaseTarget+=r.baseTarget; if(r.sales!==null){totalSales+=r.sales;daysEntered++;if(r.sales>=r.baseTarget)daysOver++;} } });
+
+  // Render as mobile cards
+  let cardsHtml='';
+  dailyRows.forEach(r=>{
+    const {day,isHol,sales,baseTarget,diffTarget}=r;
+    const dow=new Date(cfg.year,cfg.month-1,day).getDay();
+    const diff=(!isHol&&sales!==null)?sales-baseTarget:null;
+    const pct=(!isHol&&sales!==null&&baseTarget>0)?(sales/baseTarget*100):null;
+    const dateStr=`${String(day).padStart(2,'0')}/${String(cfg.month).padStart(2,'0')}/${cfg.year}`;
+    const isToday = (new Date().getDate()===day && new Date().getMonth()+1===cfg.month && new Date().getFullYear()===cfg.year);
+
+    let statusHtml='';
+    if(isHol) statusHtml=`<span class="badge badge-holiday">🚫 วันหยุด</span>`;
+    else if(sales===null) statusHtml=`<span class="badge badge-none">ยังไม่บันทึก</span>`;
+    else if(sales>=baseTarget) statusHtml=`<span class="badge badge-over">✅ เกินเป้า</span>`;
+    else statusHtml=`<span class="badge badge-under">⚠️ ต่ำกว่าเป้า</span>`;
+
+    let progHtml='';
+    if(!isHol&&pct!==null){
+      const c=pct>=100?'var(--success)':pct>=70?'var(--warning)':'var(--danger)';
+      progHtml=`<div class="progress-wrap"><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${Math.min(pct,100)}%;background:${c}"></div></div><span class="progress-pct" style="color:${c}">${pct.toFixed(0)}%</span></div>`;
+    }
+
+    const dtHtml = (!isHol&&diffTarget!==null)
+      ? (Math.abs(diffTarget-baseTarget)<1
+        ? `<span class="difftarget-eq">${fmt(diffTarget)}</span>`
+        : `<span class="difftarget-hi">▲ ${fmt(diffTarget)}</span>`)
+      : '—';
+
+    const diffStr = diff!==null
+      ? `<span style="color:${diff>=0?'var(--success)':'var(--danger)'};font-weight:700">${diff>=0?'+':''}${fmt(diff)}</span>`
+      : '—';
+
+    if(isHol){
+      cardsHtml+=`<div class="day-card holiday-card">
+        <div class="day-card-top">
+          <div><div class="day-card-date">${dateStr}</div><div class="day-card-day">${DAYS_TH[dow]}</div></div>
+          ${statusHtml}
+        </div>
+      </div>`;
+    } else {
+      cardsHtml+=`<div class="day-card" ${isToday?'style="border-color:var(--primary);box-shadow:0 0 0 2px rgba(26,86,219,0.15)"':''}>
+        <div class="day-card-top">
+          <div>
+            <div class="day-card-date">${dateStr} ${isToday?'<span style="font-size:11px;color:var(--primary);background:var(--primary-light);padding:1px 7px;border-radius:8px;font-weight:700">วันนี้</span>':''}</div>
+            <div class="day-card-day">${DAYS_TH[dow]}</div>
+          </div>
+          ${statusHtml}
+        </div>
+        <div class="day-card-nums">
+          <div class="day-card-field">
+            <div class="day-card-label">เป้าฐาน</div>
+            <div class="day-card-value">${fmt(baseTarget)}</div>
+          </div>
+          <div class="day-card-field">
+            <div class="day-card-label">เป้าส่วนต่าง</div>
+            <div class="day-card-value">${dtHtml}</div>
+          </div>
+          <div class="day-card-field">
+            <div class="day-card-label">ยอดขาย</div>
+            <div class="day-card-value">${sales!==null?fmt(sales):'—'}</div>
+          </div>
+          <div class="day-card-field">
+            <div class="day-card-label">ส่วนต่าง</div>
+            <div class="day-card-value">${diffStr}</div>
+          </div>
+        </div>
+        <div class="day-card-bottom">
+          ${progHtml||'<div></div>'}
+          <button class="sales-btn ${sales!==null?'has-value':''}" onclick="openSheet('${key}',${day},'${dateStr}',${baseTarget},${diffTarget||0},${sales!==null?sales:'null'})">
+            ${sales!==null?'✏️ แก้ไข':'➕ บันทึก'}
+          </button>
+        </div>
+      </div>`;
+    }
+  });
+
+  wrap.innerHTML=`<div class="day-cards">${cardsHtml}</div>`;
+
+  const rem=cfg.target-totalSales;
+  sumEl.classList.remove('hidden');
+  sumEl.innerHTML=`
+    <div class="summary-card blue"><div class="summary-label">เป้ารวม</div><div class="summary-value">${fmtShort(cfg.target)}</div><div class="summary-sub">บาท</div></div>
+    <div class="summary-card green"><div class="summary-label">ยอดสะสม</div><div class="summary-value">${fmtShort(totalSales)}</div><div class="summary-sub">${daysEntered} วันที่บันทึก</div></div>
+    <div class="summary-card ${rem<=0?'green':'orange'}"><div class="summary-label">ยอดคงเหลือ</div><div class="summary-value">${fmtShort(Math.abs(rem))}</div><div class="summary-sub">${rem<=0?'✅ บรรลุเป้าแล้ว':'⚡ ต้องทำเพิ่ม'}</div></div>
+    <div class="summary-card ${daysOver>=daysEntered&&daysEntered>0?'green':'red'}"><div class="summary-label">วันเกินเป้า</div><div class="summary-value">${daysOver}/${daysEntered}</div><div class="summary-sub">วันที่บันทึก</div></div>
+    <div class="summary-card blue"><div class="summary-label">เป้า/วัน</div><div class="summary-value">${fmtShort(cfg.dailyTarget)}</div><div class="summary-sub">บาท/วัน</div></div>
+    <div class="summary-card purple"><div class="summary-label">% สำเร็จ</div><div class="summary-value">${cfg.target>0?(totalSales/cfg.target*100).toFixed(1):'0'}%</div><div class="summary-sub">ของเป้ารายเดือน</div></div>
+  `;
+}
+
+// ============================================================
+// BOTTOM SHEET (iOS-style sales entry)
+// ============================================================
+let sheetEditKey=null, sheetEditDay=null;
+
+function openSheet(key,day,dateStr,baseTarget,diffTarget,currentSales){
+  sheetEditKey=key; sheetEditDay=day;
+  document.getElementById('sheetTitle').textContent=`บันทึกยอดขาย — ${dateStr}`;
+  document.getElementById('sheetInput').value=currentSales!==null&&currentSales!=='null'?currentSales:'';
+  document.getElementById('sheetHint').textContent=`เป้าฐาน: ${fmt(baseTarget)} บาท  |  เป้าส่วนต่าง: ${fmt(diffTarget)} บาท`;
+  document.getElementById('sheetDeleteBtn').style.display=(currentSales!==null&&currentSales!=='null')?'block':'none';
+  document.getElementById('sheetOverlay').classList.add('open');
+  document.getElementById('bottomSheet').classList.add('open');
+  setTimeout(()=>document.getElementById('sheetInput').focus(),350);
+}
+
+function closeSheet(){
+  document.getElementById('sheetOverlay').classList.remove('open');
+  document.getElementById('bottomSheet').classList.remove('open');
+  sheetEditKey=null; sheetEditDay=null;
+}
+
+function commitSheetEdit(){
+  const val=parseFloat(document.getElementById('sheetInput').value);
+  if(isNaN(val)||val<0){ alert('กรุณากรอกยอดขายที่ถูกต้อง'); return; }
+  if(!appData.months[sheetEditKey].days) appData.months[sheetEditKey].days={};
+  appData.months[sheetEditKey].days[String(sheetEditDay)]=val;
+  saveData(); closeSheet(); loadEntryTable();
+}
+
+function deleteEntry(){
+  if(!confirm('ต้องการลบยอดขายวันนี้?')) return;
+  if(appData.months[sheetEditKey]&&appData.months[sheetEditKey].days){
+    delete appData.months[sheetEditKey].days[String(sheetEditDay)];
+    saveData();
+  }
+  closeSheet(); loadEntryTable();
+}
+
+// Enter key support
+document.getElementById('sheetInput').addEventListener('keydown',e=>{ if(e.key==='Enter') commitSheetEdit(); });
+
+// ============================================================
+// REPORT
+// ============================================================
+function getAllRows(){
+  const rows=[];
+  Object.keys(appData.months).sort().forEach(k=>{
+    const cfg=appData.months[k];
+    computeDailyRows(cfg).forEach(r=>{
+      const {day,isHol,sales,baseTarget,diffTarget}=r;
+      const dow=new Date(cfg.year,cfg.month-1,day).getDay();
+      const diff=(!isHol&&sales!==null)?sales-baseTarget:null;
+      const pct=(!isHol&&sales!==null&&baseTarget>0)?sales/baseTarget*100:null;
+      let status='nodata';
+      if(isHol) status='holiday';
+      else if(sales!==null&&sales>=baseTarget) status='over';
+      else if(sales!==null) status='under';
+      rows.push({key:k,day,year:cfg.year,month:cfg.month,dow,dayName:DAYS_TH[dow],
+        isHol,target:baseTarget,diffTarget,sales,diff,pct,status,
+        dateStr:`${String(day).padStart(2,'0')}/${String(cfg.month).padStart(2,'0')}/${cfg.year}`,
+        monthLabel:`${MONTHS_TH[cfg.month]} ${cfg.year}`});
+    });
+  });
+  return rows;
+}
+
+function refreshReport(){
+  const sel=document.getElementById('reportMonthFilter');
+  const cur=sel.value;
+  const keys=Object.keys(appData.months).sort().reverse();
+  sel.innerHTML=`<option value="">ทุกเดือน</option>`+
+    keys.map(k=>{ const d=appData.months[k]; return `<option value="${k}" ${k===cur?'selected':''}>${MONTHS_TH[d.month]} ${d.year}</option>`; }).join('');
+  filterReport();
+}
+
+function filterReport(){
+  const s=document.getElementById('reportSearch').value.toLowerCase();
+  const mf=document.getElementById('reportMonthFilter').value;
+  const df=document.getElementById('reportDayFilter').value;
+  const sf=document.getElementById('reportStatusFilter').value;
+  let rows=getAllRows();
+  if(mf) rows=rows.filter(r=>r.key===mf);
+  if(df) rows=rows.filter(r=>r.dayName===df);
+  if(sf) rows=rows.filter(r=>r.status===sf);
+  if(s) rows=rows.filter(r=>r.dateStr.includes(s)||r.dayName.includes(s)||r.monthLabel.includes(s));
+  renderReportTable(rows); renderReportSummary(rows);
+}
+
+function clearFilters(){
+  ['reportSearch','reportMonthFilter','reportDayFilter','reportStatusFilter']
+    .forEach(id=>{ const el=document.getElementById(id); el.value=''; });
+  filterReport();
+}
+
+function renderReportTable(rows){
+  const tbody=document.getElementById('reportBody');
+  const tfoot=document.getElementById('reportFoot');
+  const empty=document.getElementById('reportEmpty');
+  const countEl=document.getElementById('reportCount');
+  const tbl=document.getElementById('reportTable');
+  if(!rows.length){ tbl.classList.add('hidden'); empty.classList.remove('hidden'); countEl.textContent=''; tfoot.innerHTML=''; return; }
+  tbl.classList.remove('hidden'); empty.classList.add('hidden');
+  countEl.textContent=`${rows.length} รายการ`;
+  let ts=0,tt=0;
+  rows.forEach(r=>{ if(!r.isHol){ tt+=r.target; if(r.sales!==null) ts+=r.sales; } });
+
+  tbody.innerHTML=rows.map(r=>{
+    let stHtml='';
+    if(r.isHol) stHtml=`<span class="badge badge-holiday">🚫</span>`;
+    else if(r.status==='nodata') stHtml=`<span class="badge badge-none">—</span>`;
+    else if(r.status==='over') stHtml=`<span class="badge badge-over">✅</span>`;
+    else stHtml=`<span class="badge badge-under">⚠️</span>`;
+
+    let prog='—';
+    if(r.pct!==null){
+      const c=r.pct>=100?'var(--success)':r.pct>=70?'var(--warning)':'var(--danger)';
+      prog=`<span style="color:${c};font-weight:700">${r.pct.toFixed(0)}%</span>`;
+    }
+    const ds=r.diff!==null?`<span style="color:${r.diff>=0?'var(--success)':'var(--danger)'};font-weight:600">${r.diff>=0?'+':''}${fmt(r.diff)}</span>`:'—';
+    const eq=r.diffTarget!==null&&Math.abs(r.diffTarget-r.target)<1;
+    const dtHtml=r.isHol||r.diffTarget===null?'—':eq
+      ?`<span class="difftarget-eq">${fmt(r.diffTarget)}</span>`
+      :`<span class="difftarget-hi">▲ ${fmt(r.diffTarget)}</span>`;
+
+    return `<tr class="${r.isHol?'holiday-row':''}">
+      <td>${r.dateStr}</td><td>${r.dayName}</td><td>${r.monthLabel}</td>
+      <td>${r.isHol?'—':fmt(r.target)}</td>
+      <td class="td-difftarget">${dtHtml}</td>
+      <td style="font-weight:${r.sales!==null?'600':'400'}">${r.sales!==null?fmt(r.sales):'—'}</td>
+      <td>${ds}</td><td>${prog}</td><td>${stHtml}</td>
+    </tr>`;
+  }).join('');
+
+  const d=ts-tt,p=tt>0?(ts/tt*100).toFixed(1):'—';
+  tfoot.innerHTML=`<tr><td colspan="3">รวม</td><td>${fmt(tt)}</td><td>—</td>
+    <td>${fmt(ts)}</td>
+    <td><span style="color:${d>=0?'var(--success)':'var(--danger)'};font-weight:700">${d>=0?'+':''}${fmt(d)}</span></td>
+    <td>${p!=='—'?p+'%':'—'}</td><td></td></tr>`;
+}
+
+function renderReportSummary(rows){
+  const el=document.getElementById('reportSummaryCards');
+  const wr=rows.filter(r=>!r.isHol);
+  const er=wr.filter(r=>r.sales!==null);
+  const or=er.filter(r=>r.status==='over');
+  const ts=er.reduce((s,r)=>s+r.sales,0);
+  const tt=wr.reduce((s,r)=>s+r.target,0);
+  el.innerHTML=`
+    <div class="summary-card blue"><div class="summary-label">เป้ารวม</div><div class="summary-value">${fmtShort(tt)}</div><div class="summary-sub">บาท</div></div>
+    <div class="summary-card green"><div class="summary-label">ยอดขายรวม</div><div class="summary-value">${fmtShort(ts)}</div><div class="summary-sub">${er.length} วันที่บันทึก</div></div>
+    <div class="summary-card ${ts>=tt?'green':'orange'}"><div class="summary-label">% สำเร็จ</div><div class="summary-value">${tt>0?(ts/tt*100).toFixed(1):'0'}%</div><div class="summary-sub">ของเป้าทั้งหมด</div></div>
+    <div class="summary-card purple"><div class="summary-label">วันเกินเป้า</div><div class="summary-value">${or.length}/${er.length}</div><div class="summary-sub">จากวันที่บันทึก</div></div>
+  `;
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportExcel(){
+  const rows=getAllRows();
+  if(!rows.length){ alert('ไม่มีข้อมูลสำหรับ Export'); return; }
+  const data=[['วันที่','วัน','เดือน-ปี','เป้ารายวัน (บาท)','เป้ารายวันส่วนต่าง (บาท)','ยอดขาย (บาท)','ส่วนต่าง (บาท)','% บรรลุ','สถานะ']];
+  rows.forEach(r=>{
+    const st=r.isHol?'วันหยุด':r.status==='nodata'?'ยังไม่บันทึก':r.status==='over'?'เกินเป้า':'ต่ำกว่าเป้า';
+    data.push([r.dateStr,r.dayName,r.monthLabel,
+      r.isHol?'':r.target,
+      r.isHol||r.diffTarget===null?'':parseFloat(r.diffTarget.toFixed(2)),
+      r.sales!==null?r.sales:'',r.diff!==null?r.diff:'',
+      r.pct!==null?parseFloat(r.pct.toFixed(2)):'',st]);
+  });
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=[{wch:12},{wch:10},{wch:16},{wch:22},{wch:26},{wch:18},{wch:18},{wch:10},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws,'ยอดขาย');
+
+  const keys=Object.keys(appData.months).sort();
+  const sum=[['เดือน-ปี','เป้ารวม','ยอดขายรวม','ส่วนต่าง','% บรรลุ','วันทำงาน','วันหยุด']];
+  keys.forEach(k=>{
+    const cfg=appData.months[k];
+    const mr=rows.filter(r=>r.key===k&&!r.isHol&&r.sales!==null);
+    const ts=mr.reduce((s,r)=>s+r.sales,0),d=ts-cfg.target;
+    const p=cfg.target>0?parseFloat((ts/cfg.target*100).toFixed(2)):0;
+    sum.push([`${MONTHS_TH[cfg.month]} ${cfg.year}`,cfg.target,ts,d,p,cfg.workdays,(cfg.holidayDates||[]).length]);
+  });
+  const ws2=XLSX.utils.aoa_to_sheet(sum);
+  ws2['!cols']=[{wch:16},{wch:16},{wch:16},{wch:16},{wch:10},{wch:12},{wch:10}];
+  XLSX.utils.book_append_sheet(wb,ws2,'สรุปรายเดือน');
+  XLSX.writeFile(wb,`SalesTracker_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function fmt(n){
+  if(n===null||n===undefined||isNaN(n)) return '—';
+  return n.toLocaleString('th-TH',{minimumFractionDigits:0,maximumFractionDigits:2});
+}
+function fmtShort(n){
+  if(n===null||n===undefined||isNaN(n)) return '—';
+  if(Math.abs(n)>=1000000) return (n/1000000).toFixed(2)+'M';
+  if(Math.abs(n)>=1000) return (n/1000).toFixed(1)+'K';
+  return n.toLocaleString('th-TH');
+}
+
+// INIT
+renderCalendar();
+renderSetupList();
+</script>
+</body>
+</html>
